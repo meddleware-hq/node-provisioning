@@ -58,6 +58,13 @@ CUR=lan_required;  (unset LAN_CIDR; run); LAN_CIDR= run; [[ "$(cat /tmp/rc)" != 
 CUR=lan_must_be_cidr; LAN_CIDR=192.0.2.0 run; [[ "$(cat /tmp/rc)" != 0 ]] && ! grep -q 'force reset' /tmp/calls.log; res $?
 CUR=pod_required; POD_CIDR= run; [[ "$(cat /tmp/rc)" != 0 ]] && ! grep -q 'force reset' /tmp/calls.log; res $?
 CUR=allow_anywhere_switch; ALLOW_ANYWHERE=1 run; [[ "$(cat /tmp/rc)" == 0 ]] && grep -q 'ufw allow 6443/tcp' /tmp/calls.log && ! grep -q 'from 192.0.2.0/24 to any port 6443' /tmp/calls.log; res $?
+# The optional public port: nothing by default, one tcp rule when set, a bad value changes nothing, and it is staged before the firewall is enabled.
+CUR=public_port_off_by_default; run; [[ "$(cat /tmp/rc)" == 0 ]] && ! grep -q 'Radicle' /tmp/calls.log; res $?
+CUR=public_port_opened; RADICLE_PORT=8776 run; [[ "$(cat /tmp/rc)" == 0 ]] && grep -q 'ufw allow 8776/tcp' /tmp/calls.log; res $?
+CUR=public_port_before_enable; RADICLE_PORT=8776 run; [[ "$(first 'allow 8776/tcp')" -lt "$(last 'force enable')" ]]; res $?
+CUR=public_port_rejects_privileged; RADICLE_PORT=80 run; [[ "$(cat /tmp/rc)" != 0 ]] && ! grep -q 'force reset' /tmp/calls.log; res $?
+CUR=public_port_rejects_range; RADICLE_PORT=8000:9000 run; [[ "$(cat /tmp/rc)" != 0 ]] && ! grep -q 'force reset' /tmp/calls.log; res $?
+CUR=public_port_rejects_text; RADICLE_PORT=abcd run; [[ "$(cat /tmp/rc)" != 0 ]] && ! grep -q 'force reset' /tmp/calls.log; res $?
 DRV
 # Run the driver with no network and no capabilities, with the stubs and the script mounted read-only.
 OUT="$("${RT}" run --rm --network=none --cap-drop=all --security-opt no-new-privileges \
@@ -67,6 +74,6 @@ OUT="$("${RT}" run --rm --network=none --cap-drop=all --security-opt no-new-priv
 while read -r _ name verdict; do
   if [[ "${verdict}" == PASS ]]; then ok "ufw: ${name}"; else bad "ufw: ${name}"; fi
 done < <(grep '^RESULT ' <<<"${OUT}")
-# All sixteen scenarios must have run.
-[[ "$(grep -c '^RESULT ' <<<"${OUT}")" -ge 16 ]] || bad "ufw: scenarios did not all run"
+# All twenty-two scenarios must have run.
+[[ "$(grep -c '^RESULT ' <<<"${OUT}")" -ge 22 ]] || bad "ufw: scenarios did not all run"
 finish

@@ -6,6 +6,13 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.0.8] - 2026-12-18
+
+### Added
+
+- `RADICLE_PORT` (optional site setting, an integer from 1024 to 65535, unset by default): `05-ufw.sh` opens that one TCP port from anywhere, for a service
+  reached through a router port forward (a Radicle seed uses 8776). Unset opens nothing; an invalid value stops the script before the firewall changes.
+
 ## [0.0.7] - 2026-12-10
 
 ### Changed

@@ -19,6 +19,8 @@
 #   LAN_CIDR=<lan-cidr> POD_CIDR=<pod-cidr> bash 05-ufw.sh
 # Open everything (NOT recommended — only for an isolated bench network):
 #   ALLOW_ANYWHERE=1 bash 05-ufw.sh
+# RADICLE_PORT (optional, default unset): one TCP port opened from anywhere, for a service that is deliberately reachable
+# from the internet through a router port forward (a Radicle seed uses 8776). Unset or empty opens nothing.
 
 set -Eeuo pipefail
 
@@ -29,6 +31,12 @@ POD_CIDR="${POD_CIDR:?POD_CIDR is required}"
 cidr_re='^[0-9]{1,3}(\.[0-9]{1,3}){3}/[0-9]{1,2}$'
 [[ "${LAN_CIDR}" =~ ${cidr_re} ]] || { echo "  [FAIL] LAN_CIDR is not a CIDR" >&2; exit 1; }
 [[ "${POD_CIDR}" =~ ${cidr_re} ]] || { echo "  [FAIL] POD_CIDR is not a CIDR" >&2; exit 1; }
+# The one optional public port: empty means none; otherwise a number from 1024 to 65535 (no privileged ports, no ranges).
+RADICLE_PORT="${RADICLE_PORT:-}"
+if [[ -n "${RADICLE_PORT}" ]]; then
+  [[ "${RADICLE_PORT}" =~ ^[0-9]{4,5}$ && "${RADICLE_PORT}" -ge 1024 && "${RADICLE_PORT}" -le 65535 ]] \
+    || { echo "  [FAIL] RADICLE_PORT must be a port from 1024 to 65535" >&2; exit 1; }
+fi
 
 # _allow <port-spec> <proto> <comment>
 # Opens a port restricted to LAN_CIDR by default; from Anywhere only if
@@ -122,6 +130,13 @@ echo "  [OK] Cilium (4244/tcp Hubble peer, 51871/udp WireGuard, 9962/tcp metrics
 # Longhorn manager/engine/replica ports span 9500-9600.
 _allow 9500:9600 tcp 'Longhorn'
 echo "  [OK] Longhorn (9500-9600/tcp)"
+
+# ── Public TCP port (optional) ────────────────────────────────────────────────
+# The only rule that is not LAN-restricted besides SSH: a service the operator chose to expose through a router port forward.
+if [[ -n "${RADICLE_PORT}" ]]; then
+  ufw allow "${RADICLE_PORT}/tcp" comment 'Radicle seed (public)'
+  echo "  [OK] public port ${RADICLE_PORT}/tcp"
+fi
 
 # ── Enable UFW ────────────────────────────────────────────────────────────────
 ufw --force enable

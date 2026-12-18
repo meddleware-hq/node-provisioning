@@ -34,7 +34,7 @@ Rows marked *(planned)* describe keys that are not implemented yet: their values
 | 02-kernel | module list, sysctl values | built-in defaults; CNI-specific lines are conditional |
 | 03-crio | runtime version channel, repository, pause image, limits, signing-key fingerprints | `KUBE_MINOR`, `PAUSE_IMAGE`, `CRIO_REPO_KEY_FPRS`, `INSTALL_PODMAN` *(planned)* |
 | 04-kubetools | Kubernetes version and channel, signing-key fingerprints, Longhorn prerequisites | `KUBE_VERSION`, `KUBE_MINOR`, `KUBE_REPO_KEY_FPRS`, `LONGHORN_PREREQS` *(planned)* |
-| 05-ufw | LAN and pod CIDRs, port list, open-anywhere switch | `LAN_CIDR`, `POD_CIDR` (required), `FIREWALL_EXTRA` *(planned)* |
+| 05-ufw | LAN and pod CIDRs, port list, open-anywhere switch | `LAN_CIDR`, `POD_CIDR` (required), `RADICLE_PORT` (optional public TCP port), `FIREWALL_EXTRA` *(planned)* |
 | 06-telemetry | extra blocked hosts | built-in + `TELEMETRY_HOSTS_EXTRA` |
 | 07-ubuntu-pro | services to enable/disable | `PRO_ENABLE`, `PRO_DISABLE` |
 | 08-hardening | (new) SSH, sysctl and unattended-upgrade policy | `SSH_ALLOW_TCP_FORWARDING` (`false` default, `loopback`, `true`) |

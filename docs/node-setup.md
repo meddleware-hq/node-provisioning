@@ -43,6 +43,10 @@ the data disk, so reinstalling the OS keeps its data.
 `LAN_CIDR` and `POD_CIDR` are required. Administrative ports are restricted to `LAN_CIDR`; SSH stays open from anywhere
 (key-only). `ALLOW_ANYWHERE=1` opens everything and is only for an isolated bench network.
 
+`RADICLE_PORT` (optional, unset by default) opens one TCP port from anywhere, for a service the operator deliberately exposes through
+a router port forward; a Radicle seed uses 8776. It must be a single port from 1024 to 65535, and an invalid value stops the script before
+the firewall is touched. Unset or empty opens nothing.
+
 ## Package repository keys (03, 04)
 
 The CRI-O and Kubernetes apt keys are downloaded on every run and installed only if every primary key in the download has a
