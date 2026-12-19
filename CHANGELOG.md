@@ -6,6 +6,15 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.0.9] - 2026-12-19
+
+### Fixed
+
+- Containers could not signal their own processes on Ubuntu 26.04: crun and runc start a container with the stacked AppArmor label `crio-default//&crun`, which CRI-O's built-in profile
+  does not match, so a Go program's SIGURG preemption and a plain `kill $child` were denied (thousands of `operation="signal"` denials in the kernel log). `03-crio.sh` now installs the profile
+  `crio-stacked-default` (the built-in one with the signal and ptrace peers also matching a stacked label), sets it as CRI-O's `apparmor_profile` and orders CRI-O after `apparmor.service`.
+  A host without AppArmor skips the step. Tested in `tests/crio-apparmor.test.sh`; proven on a running node (a pod's `kill` of its child succeeds, mounts and `/proc/sys` writes stay denied).
+
 ## [0.0.8] - 2026-12-18
 
 ### Added

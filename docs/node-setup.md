@@ -47,6 +47,18 @@ the data disk, so reinstalling the OS keeps its data.
 a router port forward; a Radicle seed uses 8776. It must be a single port from 1024 to 65535, and an invalid value stops the script before
 the firewall is touched. Unset or empty opens nothing.
 
+## The AppArmor profile of containers (03)
+
+On Ubuntu 26.04 (AppArmor 5) crun and runc start a container with a stacked label (`crio-default//&crun`). CRI-O's built-in `crio-default`
+profile lets a container's processes signal each other only when the peer's label is exactly `crio-default`, so inside a container a process
+could not signal its own threads or children: Go programs lost goroutine preemption (SIGURG), `kill $child` failed with "Permission denied",
+and the kernel log filled with `operation="signal"` denials. `03-crio.sh` installs `crio-stacked-default` (`crio-stacked-default.apparmor`),
+the same profile with the signal and ptrace peers also matching a stacked label, loads it, sets it as CRI-O's `apparmor_profile`
+(`/etc/crio/crio.conf.d/20-apparmor.conf`) and orders CRI-O after `apparmor.service` (`/etc/systemd/system/crio.service.d/10-apparmor.conf`).
+Every protection of the built-in profile stays (no mounts, no writes under `/proc` and `/sys`, no kernel security directory). New containers get
+the profile; running ones keep theirs until they are recreated. A host without AppArmor skips the step. Check: a pod's
+`/proc/self/attr/current` reads `crio-stacked-default//&crun (mixed)` and `sh -c 'sleep 30 & kill $!'` succeeds.
+
 ## Package repository keys (03, 04)
 
 The CRI-O and Kubernetes apt keys are downloaded on every run and installed only if every primary key in the download has a

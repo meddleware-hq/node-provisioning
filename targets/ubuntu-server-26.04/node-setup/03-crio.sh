@@ -83,6 +83,33 @@ runtime_root = "/run/crun"
 EOF
 echo "  [OK] /etc/crio/crio.conf.d/10-runtime.conf written"
 
+# ── AppArmor profile for containers ───────────────────────────────────────────
+# CRI-O's built-in `crio-default` profile lets a container's processes signal each other only when the peer's label is exactly
+# `crio-default`. On Ubuntu 26.04 (AppArmor 5) crun and runc start a container with a stacked label (`crio-default//&crun`), so
+# the rule never matches: a process cannot signal its own threads or children (Go's SIGURG preemption, `kill $child`, nginx
+# workers; the kernel log fills with `operation="signal" ... peer="crio-default//&crun"` denials). `crio-stacked-default` is the
+# same profile with those two peers (signal and ptrace) also matching a stacked label; CRI-O is told to use it, and to start only
+# after AppArmor has loaded the profiles. Skipped on a host without AppArmor.
+if [[ -d /sys/kernel/security/apparmor ]] && command -v apparmor_parser &>/dev/null; then
+  install -m 0644 "$(dirname "${BASH_SOURCE[0]}")/crio-stacked-default.apparmor" /etc/apparmor.d/crio-stacked-default
+  apparmor_parser -r /etc/apparmor.d/crio-stacked-default
+  cat > /etc/crio/crio.conf.d/20-apparmor.conf << 'EOF'
+[crio.runtime]
+# /etc/apparmor.d/crio-stacked-default: the built-in crio-default refuses signals between a container's own processes on this OS.
+apparmor_profile = "crio-stacked-default"
+EOF
+  mkdir -p /etc/systemd/system/crio.service.d
+  cat > /etc/systemd/system/crio.service.d/10-apparmor.conf << 'EOF'
+[Unit]
+# CRI-O needs the AppArmor profile it names loaded before it starts a container.
+After=apparmor.service
+Wants=apparmor.service
+EOF
+  echo "  [OK] AppArmor profile crio-stacked-default loaded and set as CRI-O's default"
+else
+  echo "  [SKIP] AppArmor is not enabled on this host: CRI-O keeps its built-in profile"
+fi
+
 # ── Shared containers/storage (podman <-> CRI-O) ──────────────────────────────
 # Pin the storage backend explicitly so rootful podman and CRI-O provably use the
 # SAME graphroot. Both default to /var/lib/containers/storage, but making it
