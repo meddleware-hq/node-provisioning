@@ -21,7 +21,7 @@ renderer and validators, the seed builder, the node-setup scripts, the release w
 ```bash
 cosign verify-blob \
   --bundle node-provisioning-X.Y.Z.tar.gz.sigstore.json \
-  --certificate-identity-regexp '^https://github\.com/meddleware-org/node-provisioning/\.github/workflows/release\.yml@refs/tags/v' \
+  --certificate-identity-regexp '^https://github\.com/meddleware-hq/node-provisioning/\.github/workflows/release\.yml@refs/tags/v' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   node-provisioning-X.Y.Z.tar.gz
 ```
