@@ -217,14 +217,14 @@ jobs:
           VERSION: ${{ needs.build.outputs.version }}
           EPOCH: ${{ needs.build.outputs.epoch }}
           # Registry credentials come from repository secrets and exist only in this step.
-          QUAY_USERNAME: ${{ secrets.QUAY_USERNAME }}
+          QUAY_USERNAME: ${{ vars.QUAY_USERNAME }}
           QUAY_TOKEN: ${{ secrets.QUAY_TOKEN }}
-          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: |
           set -euo pipefail
           # The two repositories, the tarball, the digest the registries must report for it and the fixed creation time.
-          QUAY="quay.io/meddleware-org/node-provisioning"
+          QUAY="quay.io/meddleware/node-provisioning"
           HUB="docker.io/meddleware/node-provisioning"
           TARBALL="node-provisioning-${VERSION}.tar.gz"
           WANT="sha256:$(sha256sum "${TARBALL}" | cut -d' ' -f1)"
