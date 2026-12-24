@@ -20,6 +20,7 @@ crio '1.36.1*';   refused "a pattern is refused" "must be x.y.z"
 # The install path, in the script's order: the pin is looked up in the repository, then installed exactly, then held.
 check "the pin is looked up in the repository" grep -qF "apt-cache madison cri-o | awk -v v=\"\${CRIO_VERSION}-\"" "${S}"
 check "the pin is installed exactly" grep -qF '"cri-o=${CRIO_VERSION}-*"' "${S}"
+# line <text>: the number of the first line of 03-crio.sh that contains the text, to compare the order of two steps.
 line() { grep -nF -- "$1" "${S}" | head -1 | cut -d: -f1; }
 check "the lookup comes before the install" test "$(line 'apt-cache madison cri-o | awk -v')" -lt "$(line '"cri-o=${CRIO_VERSION}-*"')"
 check "cri-o is held after the install" test "$(line '"cri-o=${CRIO_VERSION}-*"')" -lt "$(line 'apt-mark hold cri-o')"
