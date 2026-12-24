@@ -94,7 +94,7 @@ fresh; rm -f -- "${T_TMP}/s/netplan.yaml";                                      
 
 # Template problems: an unknown marker and an empty include.
 # template problems: an unknown marker and an empty include
-cp -r "${ROOT}/targets" "${T_TMP}/targets"
+cp -R "${ROOT}/targets" "${T_TMP}/targets"
 fresh; sed -i 's/^  version: 1$/  version: 1\n  extra: @@NOT_DEFINED@@/' "${T_TMP}/targets/ubuntu-server-26.04/autoinstall/user-data.tmpl.yaml"
 NP_TARGET_DIR="${T_TMP}/targets/ubuntu-server-26.04" run_cli render --site "${T_TMP}/s" --node node1 --out "${T_TMP}/o"
 [[ "${RC}" -ne 0 ]] && ok "unreplaced marker in the template fails the render" || bad "unreplaced marker in the template fails the render"

@@ -142,7 +142,8 @@ fi
 ufw --force enable
 ufw status verbose
 trap - ERR
-ufw status | grep -qiE 'OpenSSH|^22' || { echo "  [FAIL] SSH is not allowed in the active ruleset" >&2; exit 1; }
+# Read through a process substitution: `ufw status | grep -q` under pipefail can fail although SSH is allowed, when grep exits first.
+grep -qiE 'OpenSSH|^22' < <(ufw status) || { echo "  [FAIL] SSH is not allowed in the active ruleset" >&2; exit 1; }
 echo "  [OK] ufw enabled"
 
 echo "==> 05-ufw: done"

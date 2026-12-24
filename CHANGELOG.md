@@ -13,6 +13,13 @@ Versions follow [Semantic Versioning](https://semver.org/).
   Without it the newest cri-o of the stream is installed, as before, with a warning: two builds a week apart could run different runtimes. Tested in
   `tests/crio-version.test.sh`.
 
+### Fixed
+
+- Three checks piped a command into `grep -q` under `pipefail`, where grep's early exit can fail the pipeline although the text matched: `02-kernel.sh` could
+  miss active swap, `05-ufw.sh` could stop with "SSH is not allowed" on a correct ruleset, and `08-hardening.sh` could take an unredacted password line in the
+  installer's copy for a redacted one and leave it. Each now reads its input through a process substitution; the VM harness's checks likewise. Found by
+  shellcheck's SC2337; the remaining warnings of the newer shellcheck (SC2115, SC2336) are fixed in the tests too.
+
 ## [0.0.10] - 2026-12-19
 
 ### Changed

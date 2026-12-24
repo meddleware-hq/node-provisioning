@@ -26,7 +26,7 @@ finish() { echo "  -- $(basename "$0"): ${T_PASS} passed, ${T_FAIL} failed"; [[ 
 mk_site() {
   local d="$1"
   mkdir -p "${d}"
-  cp -r "${ROOT}/examples/site/." "${d}/"
+  cp -R "${ROOT}/examples/site/." "${d}/"
   cp "${ROOT}/tests/fixtures/password-hash" "${d}/ph"
   chmod 600 "${d}/ph"
   echo 'PASSWORD_HASH_FILE=ph' >>"${d}/nodes/node1.env"

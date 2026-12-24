@@ -165,7 +165,8 @@ INSTALLER_COPY=/var/log/installer/autoinstall-user-data
 # A password or token line with a value.
 secret_line='^[[:space:]]*(password|token):[[:space:]]*[^[:space:]]'
 # Redact in place unless every such value is already redacted (so a re-run changes nothing); the file keeps its mode (0400, root).
-if [[ -f "${INSTALLER_COPY}" ]] && grep -E "${secret_line}" "${INSTALLER_COPY}" | grep -qv '<redacted>'; then
+# The second grep reads a process substitution: in a pipe under pipefail an early exit could make a value look redacted and skip this.
+if [[ -f "${INSTALLER_COPY}" ]] && grep -qv '<redacted>' < <(grep -E "${secret_line}" "${INSTALLER_COPY}"); then
   tmp="$(mktemp)"
   sed -E 's/^([[:space:]]*(password|token):[[:space:]]*)[^[:space:]].*$/\1"<redacted>"/' "${INSTALLER_COPY}" >"${tmp}"
   install -m 0400 -o root -g root "${tmp}" "${INSTALLER_COPY}"

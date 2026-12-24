@@ -32,7 +32,7 @@ STUB
 chmod +x "${T_TMP}/bin/udevadm"
 # run_guard <name=serial>...: build a fake block tree with those disks and run the guard against it; the status is the guard's.
 run_guard() { # serial-per-device args: name=serial ...
-  rm -rf -- "${T_TMP}/sys" "${T_TMP}/serials"; mkdir -p "${T_TMP}/sys" "${T_TMP}/serials"
+  rm -rf -- "${T_TMP:?}/sys" "${T_TMP:?}/serials"; mkdir -p "${T_TMP}/sys" "${T_TMP}/serials"
   local kv
   for kv in "$@"; do mkdir -p "${T_TMP}/sys/${kv%%=*}"; [[ "${kv#*=}" != "" ]] && printf '%s' "${kv#*=}" >"${T_TMP}/serials/${kv%%=*}"; done
   PATH="${T_TMP}/bin:${PATH}" NP_SYS_BLOCK="${T_TMP}/sys" NP_SERIALS="${T_TMP}/serials" ${SH} "${T_TMP}/guard.sh" >/dev/null 2>"${T_TMP}/guard.err"

@@ -55,7 +55,8 @@ sysctl --system > /dev/null
 echo "  [OK] sysctl applied"
 
 # ── Verify swap is off ────────────────────────────────────────────────────────
-if swapon --show 2>/dev/null | grep -q .; then
+# The list is read through a process substitution: `swapon | grep -q` under pipefail can report "no swap" when grep exits first.
+if grep -q . < <(swapon --show 2>/dev/null); then
   echo "  [WARN] swap is active — disabling now"
   swapoff -a
   sed -i '/\bswap\b/d' /etc/fstab

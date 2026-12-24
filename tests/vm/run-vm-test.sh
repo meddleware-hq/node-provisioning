@@ -64,7 +64,7 @@ ensure_key() { [[ -f "${W}/key" ]] || ssh-keygen -q -t ed25519 -N '' -C vmtest@e
 # stage_site <os-id-serial> <data-id-serial>: a private copy of the test site with the real disk serials, the throwaway key and the fixture password hash.
 stage_site() { # <os-id-serial> <data-id-serial>
   rm -rf "${W}/site"; mkdir -p "${W}"
-  cp -r "${ROOT}/tests/vm/site" "${W}/site"
+  cp -R "${ROOT}/tests/vm/site" "${W}/site"
   sed -i "s/@OS_SERIAL@/$1/; s/@DATA_SERIAL@/$2/" "${W}/site/nodes/vm1.env"
   cp "${W}/key.pub" "${W}/site/authorized_keys"
   cp "${ROOT}/tests/fixtures/password-hash" "${W}/site/hash"; chmod 600 "${W}/site/hash"
@@ -189,8 +189,8 @@ s_install() {
   vmssh 'sudo grep -r -l -F "fixture""salt0000" /var/log /var/lib/cloud /etc/cloud /run /home /root /var/tmp --exclude-dir=journal 2>/dev/null' >"${W}/secret-files.txt" 2>&1
   eq no_other_file_holds_the_password_hash "$(grep -v '^/var/log/installer/autoinstall-user-data$' "${W}/secret-files.txt")" ""
   vmssh 'sudo cat /etc/netplan/10-vm.yaml' >"${W}/netplan.installed" 2>&1; grep -q '10.0.2.15/24' "${W}/netplan.installed"; result netplan_from_site_installed $?
-  vmssh 'sudo stat -c %a /etc/netplan/10-vm.yaml' 2>/dev/null | grep -q '^600$'; result netplan_mode_600 $?
-  vmssh 'sudo sed -n "/^127.0.0.1 motd/p" /etc/hosts' | grep -q motd.ubuntu.com; result telemetry_hosts_block $?
+  grep -q '^600$' < <(vmssh 'sudo stat -c %a /etc/netplan/10-vm.yaml' 2>/dev/null); result netplan_mode_600 $?
+  grep -q motd.ubuntu.com < <(vmssh 'sudo sed -n "/^127.0.0.1 motd/p" /etc/hosts'); result telemetry_hosts_block $?
   stop_vm
 }
 
@@ -218,7 +218,7 @@ s_reinstall() { # install, create data on the data disk with node-setup 00, rein
   vmssh 'findmnt -n /var/lib/persistent && findmnt -n /var/lib/etcd'; result data_partitions_mounted $?
   vmssh "udevadm info --query=property --name=\$(findmnt -no SOURCE /var/lib/persistent | xargs lsblk -no PKNAME | sed 's#^#/dev/#') | grep -q '^ID_SERIAL=${DATA_ID}\$'"; result persistent_is_on_the_data_serial_disk $?
   grep -q "also exists on" "${W}/data-disk-1.txt"; result stale_labels_on_the_old_disk_reported $?
-  vmssh 'findmnt -no SOURCE /var/lib/persistent' | grep -qv 'vda'; result persistent_is_not_the_stale_disk $?
+  grep -qv 'vda' < <(vmssh 'findmnt -no SOURCE /var/lib/persistent'); result persistent_is_not_the_stale_disk $?
   vmssh "echo precious | sudo tee /var/lib/persistent/MARKER >/dev/null"; vmssh 'sync'
   stop_vm
   # reinstall the OS onto the same disks
@@ -257,19 +257,19 @@ s_setup() { # the real node setup (00-08) inside the installed VM; needs the int
   eq three_data_partitions_mounted "$(grep -c '^/dev/nvme' "${W}/mount-sources.txt")" 3
   ! grep -q '/dev/vda' "${W}/mount-sources.txt"; result none_mounted_from_the_stale_disk $?
   vmssh "udevadm info --query=property --name=\$(findmnt -no SOURCE /var/lib/persistent | xargs lsblk -no PKNAME | sed 's#^#/dev/#') | grep -q '^ID_SERIAL=${DATA_ID}\$'"; result data_mounts_are_on_the_data_serial_disk $?
-  vmssh 'grep -c "^UUID=" /etc/fstab' | grep -q '^3$'; result fstab_uses_three_uuid_entries $?
+  grep -q '^3$' < <(vmssh 'grep -c "^UUID=" /etc/fstab'); result fstab_uses_three_uuid_entries $?
   vmssh 'sudo ufw status' >"${W}/ufw-status.txt" 2>&1; grep -q 'Status: active' "${W}/ufw-status.txt" && grep -q 'OpenSSH' "${W}/ufw-status.txt"; result firewall_active_with_ssh_allowed $?
   vmssh 'sudo sshd -T' >"${W}/sshd-T.txt" 2>&1
   grep -q '^passwordauthentication no' "${W}/sshd-T.txt" && grep -q '^permitrootlogin no' "${W}/sshd-T.txt" && grep -q '^allowtcpforwarding no' "${W}/sshd-T.txt" && grep -q '^authenticationmethods publickey' "${W}/sshd-T.txt"; result sshd_effective_config_is_hardened $?
   eq sysctl_kptr_restrict "$(vmssh 'sysctl -n kernel.kptr_restrict')" 2
   eq sysctl_ip_forward "$(vmssh 'sysctl -n net.ipv4.ip_forward')" 1
-  vmssh 'systemctl is-active crio' | grep -q '^active$'; result crio_active $?
+  grep -q '^active$' < <(vmssh 'systemctl is-active crio'); result crio_active $?
   for kr in kubernetes-apt-keyring cri-o-apt-keyring; do
     vmssh "gpg --show-keys --with-colons /etc/apt/keyrings/${kr}.gpg 2>/dev/null | awk -F: '/^fpr/{print \$10; exit}'" >"${W}/keyring-${kr}.txt" 2>&1
   done
   eq kubernetes_keyring_fingerprint_is_pinned "$(cat "${W}/keyring-kubernetes-apt-keyring.txt")" DE15B14486CD377B9E876E1A234654DA9A296436
   eq crio_keyring_fingerprint_is_pinned "$(cat "${W}/keyring-cri-o-apt-keyring.txt")" 85B67D5C50100B1AC8CEFE49CBA9C85640A2B579
-  vmssh 'kubeadm version -o short' | grep -q '^v1.36.3$'; result kubeadm_pinned_version $?
+  grep -q '^v1.36.3$' < <(vmssh 'kubeadm version -o short'); result kubeadm_pinned_version $?
   vmssh 'apt-mark showhold' >"${W}/holds.txt" 2>&1; grep -q kubeadm "${W}/holds.txt" && grep -q cri-o "${W}/holds.txt"; result runtime_and_kube_packages_held $?
   vmssh 'test -f /etc/apt/apt.conf.d/52unattended-upgrades-local'; result unattended_upgrades_policy_installed $?
   eq no_swap_after_setup "$(vmssh 'swapon --show' 2>/dev/null)" ''
