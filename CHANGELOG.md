@@ -6,6 +6,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.0.11] - 2026-12-24
+
 ### Added
 
 - `CRIO_VERSION` (optional site setting, recommended): the exact cri-o release, `x.y.z` in the `KUBE_MINOR` stream. `03-crio.sh` installs exactly it and holds it,
