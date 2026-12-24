@@ -21,6 +21,7 @@ POD_CIDR	cidr4	yes	-	no	Pod network allowed to reach the host; must equal the cl
 RADICLE_PORT	int	no	-	no	Optional TCP port opened from anywhere (a Radicle seed uses 8776, reached through a router port forward). Empty opens nothing; the value must be 1024 to 65535.
 KUBE_VERSION	version	yes	-	no	Pinned kubeadm/kubelet/kubectl version.
 KUBE_MINOR	minor	yes	-	no	Kubernetes minor (repository channel, for example v1.NN), must match KUBE_VERSION.
+CRIO_VERSION	version	no	-	no	Pinned cri-o version x.y.z in the KUBE_MINOR stream (no package revision); 03-crio.sh refuses one the repository does not have. Empty installs the newest of the stream, which is not reproducible.
 PAUSE_IMAGE	text	yes	-	no	Pause image the container runtime pins.
 ## data disk layout
 ETCD_SIZE	size	no	50G	no	etcd partition on the data disk.

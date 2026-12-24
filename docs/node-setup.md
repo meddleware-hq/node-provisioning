@@ -17,8 +17,9 @@ is idempotent.
 | host hardening | `08-hardening.sh` | fatal |
 
 Configuration arrives as environment variables: run with `--site DIR --node NAME` to export the site and node values, or
-export them yourself. Required: `KUBE_MINOR`, `KUBE_VERSION`, `PAUSE_IMAGE`, `LAN_CIDR`, `POD_CIDR`. Other knobs are
-listed in `run.sh`.
+export them yourself. Required: `KUBE_MINOR`, `KUBE_VERSION`, `PAUSE_IMAGE`, `LAN_CIDR`, `POD_CIDR`. Recommended: `CRIO_VERSION`, the exact
+cri-o release (`x.y.z` in the `KUBE_MINOR` stream; `03-crio.sh` refuses one outside the stream or absent from the repository, and without
+it installs the newest of the stream, so two builds can differ). Other knobs are listed in `run.sh`.
 
 ## Data disk (00)
 

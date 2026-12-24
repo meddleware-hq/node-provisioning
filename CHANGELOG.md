@@ -6,6 +6,13 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `CRIO_VERSION` (optional site setting, recommended): the exact cri-o release, `x.y.z` in the `KUBE_MINOR` stream. `03-crio.sh` installs exactly it and holds it,
+  refuses a value outside the stream or with a package revision before anything is installed, and refuses one the repository does not publish, listing what it does.
+  Without it the newest cri-o of the stream is installed, as before, with a warning: two builds a week apart could run different runtimes. Tested in
+  `tests/crio-version.test.sh`.
+
 ## [0.0.10] - 2026-12-19
 
 ### Changed

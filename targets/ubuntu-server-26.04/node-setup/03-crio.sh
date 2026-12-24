@@ -6,16 +6,24 @@
 # Version is matched to the Kubernetes minor per CRI-O best practices.
 #
 # Expected versions:
-#   cri-o matching the Kubernetes minor, default runtime = crun, cgroup_manager = systemd,
-#   socket unix:///var/run/crio/crio.sock, pause image = PAUSE_IMAGE
+#   cri-o matching the Kubernetes minor (exactly CRIO_VERSION when the site sets it), default runtime = crun,
+#   cgroup_manager = systemd, socket unix:///var/run/crio/crio.sock, pause image = PAUSE_IMAGE
 
 set -euo pipefail
 
 # Repository channel (must equal the Kubernetes minor used by 04-kubetools.sh), for example v1.NN
-CRIO_VERSION="${KUBE_MINOR:?KUBE_MINOR is required}"
+CRIO_CHANNEL="${KUBE_MINOR:?KUBE_MINOR is required}"
 PAUSE_IMAGE="${PAUSE_IMAGE:?PAUSE_IMAGE is required}"
+# The pinned package version (for example 1.36.10), optional: empty installs the newest of the channel, which is not reproducible.
+CRIO_VERSION="${CRIO_VERSION:-}"
+# The pin is the upstream x.y.z (the package revision is matched by apt), and a pin outside the channel would never be found in it:
+# refuse either before anything is installed, naming the keys.
+if [[ -n "${CRIO_VERSION}" ]]; then
+  [[ "${CRIO_VERSION}" =~ ^([0-9]+\.[0-9]+)\.[0-9]+$ ]] || { echo "  [FAIL] CRIO_VERSION must be x.y.z without a package revision, not ${CRIO_VERSION}" >&2; exit 1; }
+  [[ "v${BASH_REMATCH[1]}" == "${CRIO_CHANNEL}" ]] || { echo "  [FAIL] CRIO_VERSION=${CRIO_VERSION} is not in the KUBE_MINOR=${CRIO_CHANNEL} stream" >&2; exit 1; }
+fi
 
-echo "==> 03-crio: installing CRI-O ${CRIO_VERSION} + crun + conmon"
+echo "==> 03-crio: installing CRI-O ${CRIO_VERSION:-${CRIO_CHANNEL} (newest)} + crun + conmon"
 
 # ── Prerequisites for adding repositories ─────────────────────────────────────
 if ! command -v curl &>/dev/null || ! command -v gpg &>/dev/null; then
@@ -31,17 +39,28 @@ fi
 # the new fingerprint to CRIO_REPO_KEY_FPRS (site key).
 # shellcheck source=repokey.sh
 source "$(dirname "${BASH_SOURCE[0]}")/repokey.sh"
-np_install_repo_key "CRI-O" "https://download.opensuse.org/repositories/isv:/cri-o:/stable:/${CRIO_VERSION}/deb/Release.key" \
+np_install_repo_key "CRI-O" "https://download.opensuse.org/repositories/isv:/cri-o:/stable:/${CRIO_CHANNEL}/deb/Release.key" \
   /etc/apt/keyrings/cri-o-apt-keyring.gpg "${CRIO_REPO_KEY_FPRS:-85B67D5C50100B1AC8CEFE49CBA9C85640A2B579}"
 
 echo "deb [signed-by=/etc/apt/keyrings/cri-o-apt-keyring.gpg] \
-https://download.opensuse.org/repositories/isv:/cri-o:/stable:/${CRIO_VERSION}/deb/ /" \
+https://download.opensuse.org/repositories/isv:/cri-o:/stable:/${CRIO_CHANNEL}/deb/ /" \
   | tee /etc/apt/sources.list.d/cri-o.list > /dev/null
 echo "  [OK] CRI-O repository configured"
 
 # ── Install from the OpenSUSE repository ──────────────────────────────────────
 apt-get update -qq
-apt-get install -y -q cri-o crun conmon
+if [[ -n "${CRIO_VERSION}" ]]; then
+  # The pin must be published in the channel: say so, with what is there, rather than leave apt's message alone.
+  # awk reads the whole list (no early exit under pipefail) and matches the version as text, followed by the package revision.
+  if ! apt-cache madison cri-o | awk -v v="${CRIO_VERSION}-" 'index($3, v) == 1 {found = 1} END {exit !found}'; then
+    echo "  [FAIL] cri-o ${CRIO_VERSION} is not in the ${CRIO_CHANNEL} repository; it has: $(apt-cache madison cri-o | awk '{print $3}' | tr '\n' ' ')" >&2
+    exit 1
+  fi
+  apt-get install -y -q "cri-o=${CRIO_VERSION}-*" crun conmon
+else
+  echo "  [WARN] CRIO_VERSION is not set: installing the newest cri-o of ${CRIO_CHANNEL} (set it to make the install reproducible)"
+  apt-get install -y -q cri-o crun conmon
+fi
 echo "  [OK] cri-o, crun, conmon installed"
 
 # ── podman + skopeo for local-first image builds ──────────────────────────────
@@ -52,7 +71,7 @@ echo "  [OK] cri-o, crun, conmon installed"
 apt-get install -y -q podman skopeo
 echo "  [OK] podman, skopeo installed"
 
-# Pin cri-o so it is upgraded deliberately alongside the Kubernetes minor version.
+# Hold cri-o so it is upgraded deliberately (a new CRIO_VERSION and an unhold), alongside the Kubernetes minor version.
 apt-mark hold cri-o
 echo "  [OK] cri-o held (upgrade deliberately with the k8s minor)"
 
