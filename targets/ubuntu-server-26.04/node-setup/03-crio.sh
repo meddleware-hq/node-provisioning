@@ -85,6 +85,9 @@ cat > /etc/crio/crio.conf.d/10-runtime.conf << EOF
 [crio.image]
 # Pin the pause image kubeadm uses, to suppress the inconsistency warning.
 pause_image = "${PAUSE_IMAGE}"
+# Cancel a pull that has received nothing for 60 s; kubelet then pulls again. CRI-O's default (0s) waits forever, and a
+# CDN connection that goes silent mid-blob (seen on a cold node's first CNI pull) leaves the node NotReady.
+pull_progress_timeout = "60s"
 
 [crio.runtime]
 default_runtime = "crun"

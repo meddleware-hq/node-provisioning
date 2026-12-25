@@ -60,6 +60,14 @@ Every protection of the built-in profile stays (no mounts, no writes under `/pro
 the profile; running ones keep theirs until they are recreated. A host without AppArmor skips the step. Check: a pod's
 `/proc/self/attr/current` reads `crio-stacked-default//&crun (mixed)` and `sh -c 'sleep 30 & kill $!'` succeeds.
 
+## A stalled image pull (03)
+
+CRI-O's default `pull_progress_timeout` is `0s`: no timeout. If a registry or CDN connection goes silent partway through a blob, the
+pull waits forever and the pod stays in `ContainerCreating` or `Init`; on a fresh node that is the CNI agent, so the node stays
+`NotReady`. `03-crio.sh` sets `pull_progress_timeout = "60s"` in `/etc/crio/crio.conf.d/10-runtime.conf`: a pull that receives nothing
+for 60 s is cancelled and kubelet pulls again with its usual back-off. A slow link that keeps delivering data is not affected. Check:
+`sudo crio config 2>/dev/null | grep '^pull_progress_timeout'` prints `1m0s`.
+
 ## Package repository keys (03, 04)
 
 The CRI-O and Kubernetes apt keys are downloaded on every run and installed only if every primary key in the download has a

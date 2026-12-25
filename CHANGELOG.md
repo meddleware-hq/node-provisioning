@@ -6,6 +6,12 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `03-crio.sh` sets CRI-O's `pull_progress_timeout` to 60 s (CRI-O's default, 0, never times out). In a VM rehearsal of a fresh node, both CDN connections of the
+  Cilium agent's image went silent at 86 MB and 119 MB, and the pull hung for over seven minutes with the node `NotReady`; with the timeout the pull is cancelled and
+  retried, and the retry took 28 s. Tested in `tests/crio-runtime.test.sh`; described in `docs/node-setup.md`.
+
 ## [0.0.11] - 2026-12-24
 
 ### Added
