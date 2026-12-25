@@ -6,6 +6,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.0.12] - 2026-12-25
+
 ### Fixed
 
 - `03-crio.sh` sets CRI-O's `pull_progress_timeout` to 60 s (CRI-O's default, 0, never times out). In a VM rehearsal of a fresh node, both CDN connections of the
